@@ -1,0 +1,128 @@
+// Sample Data
+const Items = [
+    {
+        id: "item1",
+        itemName: "Butter Roti",
+        rate: 20,
+        taxes: [
+            { name: "Service Charge", rate: 10, isInPercent: 'Y' }
+        ],
+        category: { categoryId: "C2" }
+    },
+    {
+        id: "item2",
+        itemName: "Paneer Butter Masala",
+        rate: 150,
+        taxes: [
+            { name: "Service Charge", rate: 10, isInPercent: 'Y' },
+            { name: "GST", rate: 5, isInPercent: 'Y' }
+        ],
+        category: { categoryId: "C1" }
+    }
+];
+
+const Categories = [
+    {
+        id: "C1",
+        categoryName: "Platters",
+        superCategory: { superCategoryName: "North Indian", id: "SC1" }
+    },
+    {
+        id: "C2",
+        categoryName: "Breads",
+        superCategory: { superCategoryName: "North Indian", id: "SC1" }
+    }
+];
+
+const bill = {
+    id: "B1",
+    billNumber: 1,
+    opentime: "06 Nov 2020 14:19",
+    customerName: "CodeQuotient",
+    billItems: [
+        { id: "item2", quantity: 3, discount: { rate: 10, isInPercent: 'Y' } },
+        { id: "item1", quantity: 4, discount: { rate: 5, isInPercent: 'Y' } }
+    ]
+};
+
+// ------------------ TASK 1 ------------------
+function getBillWithItemNames(bill, items) {
+    return {
+        id: bill.id,
+        billNumber: bill.billNumber,
+        opentime: bill.opentime,
+        customerName: bill.customerName,
+        billItems: bill.billItems.map(billItem => {
+            const item = items.find(i => i.id === billItem.id);
+            return {
+                id: billItem.id,
+                name: item ? item.itemName : "Unknown",
+                quantity: billItem.quantity
+            };
+        })
+    };
+}
+
+// ------------------ TASK 2 ------------------
+function getBillWithFullDetails(bill, items, categories) {
+    let totalAmount = 0;
+
+    const billItemsDetailed = bill.billItems.map(billItem => {
+        const item = items.find(i => i.id === billItem.id);
+        const category = categories.find(c => c.id === item.category.categoryId);
+
+        let baseAmount = item.rate * billItem.quantity;
+
+        // Apply discount
+        let discountAmount = 0;
+        if (billItem.discount.isInPercent === 'Y') {
+            discountAmount = (baseAmount * billItem.discount.rate) / 100;
+        } else {
+            discountAmount = billItem.discount.rate;
+        }
+        let amountAfterDiscount = baseAmount - discountAmount;
+
+        // Apply taxes
+        let taxTotal = 0;
+        item.taxes.forEach(tax => {
+            if (tax.isInPercent === 'Y') {
+                taxTotal += (amountAfterDiscount * tax.rate) / 100;
+            } else {
+                taxTotal += tax.rate;
+            }
+        });
+
+        let finalAmount = amountAfterDiscount + taxTotal;
+        totalAmount += finalAmount;
+
+        return {
+            id: billItem.id,
+            name: item.itemName,
+            quantity: billItem.quantity,
+            discount: billItem.discount,
+            taxes: item.taxes,
+            amount: finalAmount.toFixed(2),
+            superCategoryName: category.superCategory.superCategoryName,
+            categoryName: category.categoryName
+        };
+    });
+
+    return {
+        id: bill.id,
+        billNumber: bill.billNumber,
+        opentime: bill.opentime,
+        customerName: bill.customerName,
+        billItems: billItemsDetailed,
+        "Total Amount": totalAmount.toFixed(2)
+    };
+}
+
+// ----------- TESTING -----------
+
+// Task 1 Output
+console.log("Task 1 Output:");
+console.log(JSON.stringify(getBillWithItemNames(bill, Items), null, 2));
+
+// Task 2 Output
+console.log("\nTask 2 Output:");
+console.log(JSON.stringify(getBillWithFullDetails(bill, Items, Categories), null, 2));
